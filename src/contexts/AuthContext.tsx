@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import type { User, Session } from "@supabase/supabase-js";
+import { api } from "@/lib/api";
 
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: any | null;
+  session: any | null;
   loading: boolean;
   isAdmin: boolean;
   isSecretary: boolean;
@@ -27,8 +26,8 @@ const AuthContext = createContext<AuthContextType>({
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<any | null>(null);
+  const [session, setSession] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSecretary, setIsSecretary] = useState(false);
@@ -36,14 +35,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const checkRoles = async (userId: string, email: string) => {
     // Check admin role from user_roles table
-    const { data } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
+    const { data } = await api.rpc('has_role', { _user_id: userId, _role: 'admin' });
     setIsAdmin(!!data);
     // Secretary check: email contains "secretary"
     setIsSecretary(email.toLowerCase().includes('secretary'));
   };
 
   const fetchProfile = async (userId: string) => {
-    const { data } = await supabase
+    const { data } = await api
       .from('profiles')
       .select('first_name, last_name, phone, status')
       .eq('user_id', userId)
@@ -52,12 +51,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const subscription = api.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        // Defer to avoid Supabase deadlock
         setTimeout(() => {
           checkRoles(session.user.id, session.user.email || '');
           fetchProfile(session.user.id);
@@ -70,8 +67,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setLoading(false);
     });
 
-    // THEN check existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    api.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -81,11 +77,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => subscription?.unsubscribe?.();
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await api.auth.signOut();
   };
 
   const isApproved = profile?.status === 'approved' || isAdmin;

@@ -1,0 +1,59 @@
+type User {
+  id: ID!
+  fullName: String!
+  email: String!
+  role: String!
+}
+
+type Query {
+  users: [User!]!
+}
+
+type Category {
+  id: ID!
+  name: String
+  description: String
+  logoUrl: String
+}
+
+type Event {
+  id: ID!
+  groupId: String
+  title: String
+  description: String
+  eventDate: String
+  eventTime: String
+  location: String
+  status: String
+}
+
+type SecretaryRequest {
+  id: ID!
+  groupId: String
+  name: String
+  email: String
+  position: String
+  branch: String
+  pictureUrl: String
+  status: String
+}
+
+type Query {
+  categories: [Category]
+  events(categoryId: String): [Event]
+  pendingSecretaryRequests: [SecretaryRequest]
+}
+
+input SecretaryRequestInput {
+  groupId: String
+  name: String
+  email: String
+  position: String
+  branch: String
+  pictureUrl: String
+}
+
+type Mutation {
+  submitSecretaryRequest(input: SecretaryRequestInput): SecretaryRequest
+  approveSecretaryRequest(id: ID!): SecretaryRequest
+}

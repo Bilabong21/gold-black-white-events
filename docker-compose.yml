@@ -1,0 +1,16 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:16
+    container_name: brcsa-postgres
+    environment:
+      POSTGRES_DB: brcsa
+      POSTGRES_USER: brcsa
+      POSTGRES_PASSWORD: brcsa123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

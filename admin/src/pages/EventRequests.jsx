@@ -1,0 +1,19 @@
+import React, { useState } from 'react';
+import { CalendarDays, Check, Eye, MapPin, X } from 'lucide-react';
+
+const initialRequests = [
+  { id: 1, title: 'Youth Revival 2026', church: 'Pretoria Central Reformed Church', date: '24 Aug 2026', province: 'Gauteng', by: 'Thando Maseko', category: 'YCA / YWCA' },
+  { id: 2, title: 'Women’s Prayer Conference', church: 'Bloemfontein Reformed Church', date: '30 Aug 2026', province: 'Free State', by: 'Lerato Molefe', category: 'WCA' },
+  { id: 3, title: 'MCA Leadership Camp', church: 'Rustenburg Reformed Church', date: '05 Sep 2026', province: 'North West', by: 'Kagiso Dlamini', category: 'MCA' },
+  { id: 4, title: 'Children’s Ministry Fun Day', church: 'Kimberley Reformed Church', date: '12 Sep 2026', province: 'Northern Cape', by: 'Precious Ncube', category: 'Children Ministry' },
+];
+
+export default function EventRequests() {
+  const [requests, setRequests] = useState(initialRequests); const [declining, setDeclining] = useState(null); const [reason, setReason] = useState(''); const [message, setMessage] = useState('');
+  const approve = id => { setRequests(prev => prev.filter(r => r.id !== id)); setMessage('Event approved and published successfully.'); };
+  const decline = () => { if (!reason.trim()) return; setRequests(prev => prev.filter(r => r.id !== declining.id)); setMessage(`Request declined. The secretary will receive your reason.`); setDeclining(null); setReason(''); };
+  return <><div className="page-heading"><div><p className="eyebrow">EVENT MANAGEMENT</p><h1>Event requests</h1><p>Review and approve events submitted by church secretaries.</p></div></div>{message && <div className="success-message"><Check size={17} /> {message}<button onClick={() => setMessage('')}><X size={16}/></button></div>}
+    <div className="filter-row"><div className="tabs"><button className="selected">Pending <b>{requests.length}</b></button><button>Approved</button><button>Declined</button></div><select><option>All provinces</option><option>Gauteng</option><option>Free State</option></select></div>
+    <section className="request-list">{requests.length ? requests.map(r => <article className="request-card" key={r.id}><div className="request-card-main"><div className="event-mark"><CalendarDays size={21}/></div><div><div className="request-title"><h2>{r.title}</h2><span className="status pending">Pending</span></div><p>{r.church}</p><div className="request-meta"><span><CalendarDays size={15}/>{r.date}</span><span><MapPin size={15}/>{r.province}</span><span>Submitted by {r.by}</span></div><span className="category-tag">{r.category}</span></div></div><div className="request-actions"><button className="outline-button"><Eye size={16}/> Details</button><button className="decline-button" onClick={() => setDeclining(r)}><X size={16}/> Decline</button><button className="approve-button" onClick={() => approve(r.id)}><Check size={16}/> Approve</button></div></article>) : <div className="empty-state"><Check size={28}/><h2>All caught up</h2><p>There are no event requests awaiting your review.</p></div>}</section>
+    {declining && <div className="modal-backdrop"><div className="app-modal"><button className="modal-x" onClick={() => setDeclining(null)}><X size={20}/></button><div className="modal-icon danger"><X size={21}/></div><h2>Decline event request</h2><p>You are declining <strong>{declining.title}</strong>. Please give the secretary a clear reason.</p><label>Reason for declining<textarea value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. The venue details need to be confirmed before this event can be published." autoFocus /></label><div className="modal-actions"><button className="outline-button" onClick={() => setDeclining(null)}>Cancel</button><button className="decline-button" onClick={decline}>Decline request</button></div></div></div>}</>;
+}
