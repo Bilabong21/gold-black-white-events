@@ -135,7 +135,13 @@ const GroupDetail = () => {
                     <Card key={event.id} className="hover:shadow-lg transition-shadow border-l-4 border-l-primary">
                       <CardHeader>
                         <div className="flex justify-between items-start">
-                          <CardTitle className="text-xl font-semibold">{event.title}</CardTitle>
+                          <div className="flex items-center gap-3">
+                            {event.branch_logo_url && <img src={event.branch_logo_url} alt={`${event.branch_name || group.name} logo`} className="h-11 w-11 rounded-full border border-primary/30 object-cover" />}
+                            <div>
+                              <CardTitle className="text-xl font-semibold">{event.title}</CardTitle>
+                              {event.branch_name && <p className="mt-1 text-sm text-muted-foreground">{event.branch_name}</p>}
+                            </div>
+                          </div>
                           <Badge className="bg-accent text-accent-foreground">{event.status}</Badge>
                         </div>
                         <CardDescription>{event.description}</CardDescription>

@@ -12,6 +12,7 @@
   "dependencies": {
     "@apollo/client": "^4.2.7",
     "@hookform/resolvers": "^5.4.0",
+    "@supabase/supabase-js": "^2.116.0",
     "@tailwindcss/vite": "^4.3.3",
     "dayjs": "^1.11.21",
     "graphql": "^16.14.2",

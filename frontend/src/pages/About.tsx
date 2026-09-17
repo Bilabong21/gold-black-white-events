@@ -18,7 +18,7 @@ const About = () => {
             About <span className="text-primary">BRCSA</span>
           </h1>
           <p className="text-xl max-w-3xl mx-auto text-secondary-foreground/80">
-            Building Reformed Church of Southern Africa - A community rooted in faith, united in purpose, and committed to serving God and our community.
+            Bethel Reformed Church of Southern Africa - A community rooted in faith, united in purpose, and committed to serving God and our community.
           </p>
         </div>
       </section>
@@ -75,7 +75,7 @@ const About = () => {
                 </div>
                 <h3 className="text-xl font-semibold text-card-foreground mb-3">Scripture-Centered</h3>
                 <p className="text-muted-foreground">
-                  We believe in the authority and sufficiency of God's Word as our foundation for faith and practice.
+                  “So then it depends not on human will or exertion, but on God, who has mercy.” Romans 9:16 
                 </p>
               </CardContent>
             </Card>
@@ -127,15 +127,22 @@ const About = () => {
             <div className="w-24 h-1 bg-primary mx-auto mb-8"></div>
             <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
               <p className="text-lg text-muted-foreground leading-relaxed mb-8">
-                The Building Reformed Church of Southern Africa has deep roots in the Reformed tradition, tracing our theological heritage to the Protestant Reformation. Our church was established to serve the spiritual needs of communities across Southern Africa, combining the rich Reformed theological tradition with the vibrant cultural expressions of our region.
+                The Bethel Reformed Church of Southern Africa has deep roots in the Reformed tradition, 
+                tracing our theological heritage to the Protestant Reformation. 
+                Our church was established to serve the spiritual needs of communities across Southern Africa, 
+                combining the rich Reformed theological tradition with the vibrant cultural expressions of our region.
               </p>
               <div className="w-12 h-1 bg-primary mx-auto mb-8"></div>
               <p className="text-muted-foreground leading-relaxed mb-8">
-                Over the years, we have grown to include multiple congregations and various ministries, each serving their local communities while maintaining our shared commitment to Reformed theology and practical Christian living. Our church structure includes various conferences and synods that work together to coordinate ministry efforts and maintain theological integrity.
+                Over the years, we have grown to include multiple congregations and various ministries, 
+                each serving their local communities while maintaining our shared commitment to Reformed theology and practical Christian living. 
+                Our church structure includes various conferences and synods that work together to coordinate ministry efforts and maintain theological integrity.
               </p>
               <div className="w-12 h-1 bg-primary mx-auto mb-8"></div>
               <p className="text-muted-foreground leading-relaxed">
-                Today, BRCSA continues to be a vital force for spiritual growth, community development, and social transformation throughout Southern Africa, with ministries spanning youth work, community outreach, educational initiatives, and pastoral care.
+                Today, BRCSA continues to be a vital force for spiritual growth, community development, 
+                and social transformation throughout Southern Africa, with ministries spanning youth work, 
+                community outreach, educational initiatives, and pastoral care.
               </p>
             </div>
           </div>

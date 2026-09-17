@@ -18,11 +18,15 @@ const Header = () => {
     <header className="bg-secondary shadow-lg border-b border-primary/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center py-4">
-          <Link to="/" className="flex items-center space-x-2 group">
-            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center group-hover:scale-105 transition-transform">
-              <span className="text-primary-foreground font-bold text-lg">B</span>
-            </div>
-            <span className="text-2xl font-bold text-secondary-foreground">BRCSA</span>
+          <Link to="/" className="flex items-center space-x-3 group">
+            <img
+                src="/logos/Logo.jpeg"
+                alt="BRCSA Logo"
+                 className="w-10 h-10 object-contain rounded-full group-hover:scale-105 transition-transform"
+            />
+            <span className="text-2xl font-bold text-primary">
+                BRCSA
+            </span>
           </Link>
 
           <nav className="hidden md:flex space-x-8">

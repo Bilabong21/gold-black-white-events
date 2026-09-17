@@ -1,5 +1,6 @@
 package za.brcsa.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 
@@ -17,6 +18,10 @@ public class Event {
     private String eventTime;
     private String location;
     private String status;
+    @JsonProperty("branch_name")
+    private String branchName;
+    @JsonProperty("branch_logo_url")
+    private String branchLogoUrl;
 
     // getters/setters
     public Long getId() { return id; }
@@ -35,4 +40,8 @@ public class Event {
     public void setLocation(String location) { this.location = location; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getBranchName() { return branchName; }
+    public void setBranchName(String branchName) { this.branchName = branchName; }
+    public String getBranchLogoUrl() { return branchLogoUrl; }
+    public void setBranchLogoUrl(String branchLogoUrl) { this.branchLogoUrl = branchLogoUrl; }
 }

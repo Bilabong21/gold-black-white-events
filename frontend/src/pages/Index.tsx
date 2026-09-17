@@ -109,7 +109,8 @@ const Index = () => {
             </span>
             <h1 className="text-5xl md:text-6xl font-bold mb-6">Welcome to <span className="text-primary">BRCSA</span></h1>
             <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto text-secondary-foreground/80">
-              Building communities of faith, hope, and love across NC, FS, NW, and GP provinces.
+              Building Christ-centered communities of faith, hope, and love across South Africa.
+              
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/register">
@@ -182,7 +183,7 @@ const Index = () => {
 
             <div className="rounded-[2rem] bg-primary/10 border border-primary/10 p-8 shadow-[0_30px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl">
               <div className="mb-6">
-                <h3 className="text-2xl font-bold text-foreground">Why BRCSA is unique</h3>
+                <h3 className="text-primary">Why BRCSA is unique</h3>
                 <p className="text-muted-foreground mt-3">A modern, welcoming church community with strong regional reach and meaningful events.</p>
               </div>
               <div className="space-y-4">
@@ -241,11 +242,11 @@ const Index = () => {
             {MINISTRY_FEATURES.map((feature) => (
               <div key={feature.title} className="group rounded-[2rem] border border-primary/10 bg-secondary/5 p-8 shadow-lg transition-transform duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl hover:border-primary/20">
                 <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg transition-transform duration-300 group-hover:-translate-y-1">
-                  {feature.logo ? (
+                  {/*{feature.logo ? (
                     <img src={feature.logo} alt={`${feature.title} logo`} className="h-10 w-10 object-contain" />
                   ) : (
                     <feature.icon className="h-8 w-8" />
-                  )}
+                  )}*/}
                 </div>
                 <h3 className="text-2xl font-bold text-foreground mb-3">{feature.title}</h3>
                 <p className="text-muted-foreground leading-7">{feature.desc}</p>

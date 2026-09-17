@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS branches (
   province VARCHAR(100),
   address TEXT,
   nearest_landmark TEXT,
+  logo_url TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -78,6 +79,8 @@ CREATE TABLE IF NOT EXISTS events (
   contact_person VARCHAR(255),
   contact_email VARCHAR(255),
   contact_phone VARCHAR(50),
+  branch_name VARCHAR(255),
+  branch_logo_url TEXT,
   status VARCHAR(50) DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -108,6 +111,11 @@ CREATE TABLE IF NOT EXISTS secretary_requests (
   status VARCHAR(50) DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Support installations created before branch logos were introduced.
+ALTER TABLE branches ADD COLUMN IF NOT EXISTS logo_url TEXT;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS branch_name VARCHAR(255);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS branch_logo_url TEXT;
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_events_date ON events(event_date);

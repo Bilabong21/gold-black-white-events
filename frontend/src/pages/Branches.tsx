@@ -13,6 +13,7 @@ type Branch = {
   province: string;
   address: string | null;
   nearest_landmark: string | null;
+  logo_url?: string;
 };
 
 const PROVINCE_NAMES: Record<string, string> = {
@@ -95,6 +96,7 @@ const Branches = () => {
                     <Card key={b.id} className="border border-[#121212]/10 bg-[#FFFFFF] shadow-sm hover:shadow-lg hover:border-[#D4AF37] transition-all flex flex-col">
                       <CardHeader className="pb-2">
                         <div className="flex items-start justify-between gap-2">
+                          {b.logo_url && <img src={b.logo_url} alt={`${b.name} logo`} className="h-10 w-10 rounded-full border border-[#D4AF37]/40 object-cover" />}
                           <CardTitle className="text-lg text-[#121212]">{b.name}</CardTitle>
                           <span className="inline-flex items-center rounded-full bg-[#D4AF37] px-2.5 py-1 text-xs font-semibold text-[#121212]">
                             {group.code}

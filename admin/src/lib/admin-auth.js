@@ -20,7 +20,7 @@ export const signInAdmin = email => {
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(account)); return { account };
 };
 export const signUpAdmin = ({ name, email, picture }) => {
-  const normal = email.trim().toLowerCase(); if (!normal.includes('administrators')) return { error: 'Administrator email addresses must contain “administrators”.' };
+  const normal = email.trim().toLowerCase(); if (!normal.includes('admin')) return { error: 'Administrator email addresses must contain “admin”.' };
   const store = read(); if ((store.profiles || []).some(profile => profile.email?.toLowerCase() === normal)) return { error: 'An account with this email already exists.' };
   const [first_name = '', ...last] = name.trim().split(' '); store.profiles = [...(store.profiles || []), { id: `admin-${Date.now()}`, user_id: normal.replace(/[^a-z0-9]+/g, '-'), first_name, last_name: last.join(' '), email: normal, role: 'administrator', status: 'pending', avatar_url: picture, created_at: new Date().toISOString() }]; write(store); return { ok: true };
 };

@@ -1,5 +1,6 @@
 package za.brcsa.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 @Entity
@@ -14,6 +15,8 @@ public class Branch {
     private String province;
     private String address;
     private String nearestLandmark;
+    @JsonProperty("logo_url")
+    private String logoUrl;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -27,4 +30,6 @@ public class Branch {
     public void setAddress(String address) { this.address = address; }
     public String getNearestLandmark() { return nearestLandmark; }
     public void setNearestLandmark(String nearestLandmark) { this.nearestLandmark = nearestLandmark; }
+    public String getLogoUrl() { return logoUrl; }
+    public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
 }

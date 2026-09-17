@@ -8,10 +8,12 @@ import { ArrowRight, Heart, Sparkles, Users } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
 import PasswordRules, { usePasswordValidation } from "@/components/PasswordRules";
+import { CATEGORIES } from "@/data/categories";
+import { isValidSecretaryEmail, type SecretaryScope } from "@/lib/secretary-email";
 
 const Register = () => {
   const [formData, setFormData] = useState({
-    firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '', accessRequest: 'secretary', profilePicture: ''
+    firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '', accessRequest: 'secretary', profilePicture: '', secretaryScope: 'category' as SecretaryScope, secretaryScopeValue: ''
   });
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -42,8 +44,16 @@ const Register = () => {
       return;
     }
 
-    if (!formData.email.toLowerCase().includes('secretary')) {
-      toast({ title: "Secretary Email Required", description: "Secretary accounts must use a church email address containing “secretary”.", variant: "destructive" });
+    if (!formData.secretaryScopeValue) {
+      toast({ title: "Secretary Assignment Required", description: "Choose the category or enter the branch this secretary represents.", variant: "destructive" });
+      return;
+    }
+
+    if (!isValidSecretaryEmail(formData.email, formData.secretaryScope, formData.secretaryScopeValue, CATEGORIES)) {
+      const assignment = formData.secretaryScope === 'category'
+        ? CATEGORIES.find((category) => category.id === formData.secretaryScopeValue)?.name
+        : formData.secretaryScopeValue;
+      toast({ title: "Secretary Email Required", description: `Use an email containing “secretary” and “${assignment}”.`, variant: "destructive" });
       return;
     }
 
@@ -64,6 +74,8 @@ const Register = () => {
           phone: formData.phone,
           access_request: formData.accessRequest,
           avatar_url: formData.profilePicture,
+          secretary_scope: formData.secretaryScope,
+          secretary_scope_value: formData.secretaryScopeValue,
         }
       }
     });
@@ -114,7 +126,7 @@ const Register = () => {
             </div>
             <CardTitle className="mt-4 text-2xl font-bold text-[#121212]">Secretary Sign Up</CardTitle>
             <CardDescription className="text-[#121212]/70">
-              Use your official church email address containing “secretary”.
+              Choose the category or branch you represent, then use its official secretary email.
             </CardDescription>
           </CardHeader>
           <CardContent className="px-6 pb-8 sm:px-8">
@@ -135,9 +147,45 @@ const Register = () => {
                 <Input id="profilePicture" type="file" accept="image/*" onChange={handlePictureChange} required />
                 {formData.profilePicture && <img src={formData.profilePicture} alt="Profile preview" className="mt-3 h-16 w-16 rounded-full border border-[#D4AF37]/30 object-cover" />}
               </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <Label htmlFor="secretaryScope" className="mb-2 block text-sm font-semibold text-[#121212]">Secretary for</Label>
+                  <select
+                    id="secretaryScope"
+                    name="secretaryScope"
+                    value={formData.secretaryScope}
+                    onChange={(event) => setFormData((prev) => ({ ...prev, secretaryScope: event.target.value as SecretaryScope, secretaryScopeValue: '' }))}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                  >
+                    <option value="category">A category</option>
+                    <option value="branch">A branch</option>
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="secretaryScopeValue" className="mb-2 block text-sm font-semibold text-[#121212]">
+                    {formData.secretaryScope === 'category' ? 'Category' : 'Branch name'}
+                  </Label>
+                  {formData.secretaryScope === 'category' ? (
+                    <select
+                      id="secretaryScopeValue"
+                      name="secretaryScopeValue"
+                      value={formData.secretaryScopeValue}
+                      onChange={(event) => setFormData((prev) => ({ ...prev, secretaryScopeValue: event.target.value }))}
+                      required
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                    >
+                      <option value="">Select a category</option>
+                      {CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                    </select>
+                  ) : (
+                    <Input id="secretaryScopeValue" name="secretaryScopeValue" value={formData.secretaryScopeValue} onChange={handleInputChange} required placeholder="e.g. Sasolburg" />
+                  )}
+                </div>
+              </div>
               <div>
                 <Label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#121212]">Church Secretary Email</Label>
-                <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} required placeholder="name.secretary@church.org" />
+                <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} required placeholder={formData.secretaryScope === 'branch' ? 'sasolburg.secretary@church.org' : 'yca.secretary@church.org'} />
+                <p className="mt-2 text-xs text-[#121212]/60">The address must contain “secretary” and the selected category or branch name.</p>
               </div>
               <div>
                 <Label htmlFor="phone" className="mb-2 block text-sm font-semibold text-[#121212]">Phone Number</Label>

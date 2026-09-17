@@ -42,6 +42,16 @@ const PostEvent = () => {
     enabled: !!user && !!groupId,
   });
 
+  const { data: branch } = useQuery({
+    queryKey: ['event-branch', group?.branch_id],
+    queryFn: async () => {
+      const { data, error } = await api.from('branches').select('*').eq('id', group!.branch_id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!group?.branch_id,
+  });
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -85,6 +95,8 @@ const PostEvent = () => {
       contact_phone: formData.contactPhone,
       flyer_url: flyerUrl,
       created_by: user.id,
+      branch_name: branch?.name || '',
+      branch_logo_url: branch?.logo_url || '',
     });
 
     if (error) {
