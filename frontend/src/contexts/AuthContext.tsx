@@ -1,29 +1,48 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { api } from "@/lib/api";
-import { CATEGORIES } from "@/data/categories";
+
+interface Profile {
+  id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  role: string;
+  status: string;
+  avatarUrl: string | null;
+  secretaryScope: string | null;
+  secretaryScopeValue: string | null;
+  isSuperAdmin: boolean;
+}
 
 interface AuthContextType {
   user: any | null;
   session: any | null;
   loading: boolean;
+  isSecretary: boolean;
+  /** Always false in the frontend app — admins use the separate admin console */
   isAdmin: boolean;
-  isSecretary: boolean; // legacy convenience (any category)
-  secretaryCategories: string[];
-  isSecretaryFor: (categoryId: string) => boolean;
   isApproved: boolean;
-  profile: { first_name: string; last_name: string; phone: string; status?: string; role?: string } | null;
+  profile: Profile | null;
   signOut: () => Promise<void>;
+  /** Immediately re-fetches the session and profile. Call after login to avoid needing a reload. */
+  refreshSession: () => Promise<void>;
+  /** Returns true if the secretary is assigned to the given category id */
+  isSecretaryFor: (categoryId: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
   loading: true,
-  isAdmin: false,
   isSecretary: false,
+  isAdmin: false,
   isApproved: false,
   profile: null,
   signOut: async () => {},
+  refreshSession: async () => {},
+  isSecretaryFor: () => false,
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -32,72 +51,100 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<any | null>(null);
   const [session, setSession] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isSecretary, setIsSecretary] = useState(false);
-  const [secretaryCategories, setSecretaryCategories] = useState<string[]>([]);
-  const [profile, setProfile] = useState<{ first_name: string; last_name: string; phone: string; status?: string; role?: string } | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
 
-  const checkRoles = async (userId: string, email: string) => {
-    // Check admin role from user_roles table
-    const { data } = await api.rpc('has_role', { _user_id: userId, _role: 'admin' });
-    setIsAdmin(!!data);
-    // Secretary check: match email against category secretary emails
-    const lower = email.toLowerCase();
-    const matches = CATEGORIES.filter((cat) => (cat.secretaryEmails || []).some((e) => e.toLowerCase() === lower)).map((c) => c.id);
-    setSecretaryCategories(matches);
-    setIsSecretary(matches.length > 0);
+  // Fetch profile data via GraphQL and map to camelCase Profile interface
+  const fetchProfile = async () => {
+    try {
+      const data = await api.graphql('query { me { id userId firstName lastName email phone role status avatarUrl secretaryScope secretaryScopeValue isSuperAdmin createdAt } }');
+      if (data?.me) {
+        setProfile(data.me as Profile);
+      } else {
+        setProfile(null);
+      }
+    } catch {
+      setProfile(null);
+    }
   };
 
-  const fetchProfile = async (userId: string) => {
-    const { data } = await api
-      .from('profiles')
-      .select('*')
-      .eq('user_id', userId)
-      .maybeSingle();
-    setProfile(data);
+  /**
+   * Re-fetches the current session and profile immediately.
+   * Call this right after a successful login so the UI reflects
+   * the new auth state without requiring a page reload.
+   */
+  const refreshSession = async () => {
+    const { data: { session: newSession } } = await api.auth.getSession();
+    setSession(newSession);
+    setUser(newSession?.user ?? null);
+    if (newSession?.user) {
+      await fetchProfile();
+    } else {
+      setProfile(null);
+    }
   };
 
   useEffect(() => {
-    const subscription = api.auth.onAuthStateChange((_event, session) => {
+    // Initialise from any existing session
+    api.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) fetchProfile();
+      setLoading(false);
+    });
+
+    // Keep in sync with auth state changes.
+    // The API event bus now fires SIGNED_IN immediately when signInWithPassword
+    // succeeds, so the context updates without a page reload.
+    const { data: { subscription } } = api.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        setTimeout(() => {
-          checkRoles(session.user.id, session.user.email || '');
-          fetchProfile(session.user.id);
-        }, 0);
+        // Profile fields are embedded in the session user object from signInWithPassword,
+        // so we can apply them directly for instant feedback, then also fetch
+        // fresh profile data to stay in sync.
+        if (session.user?.role) {
+          setProfile(session.user as Profile);
+        }
+        fetchProfile();
       } else {
-        setIsAdmin(false);
-        setIsSecretary(false);
-        setSecretaryCategories([]);
         setProfile(null);
       }
       setLoading(false);
     });
 
-    api.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        checkRoles(session.user.id, session.user.email || '');
-        fetchProfile(session.user.id);
-      }
-      setLoading(false);
-    });
-
-    return () => subscription?.unsubscribe?.();
+    return () => subscription?.unsubscribe();
   }, []);
 
   const signOut = async () => {
     await api.auth.signOut();
+    setUser(null);
+    setSession(null);
+    setProfile(null);
   };
 
-  const isApproved = profile?.status === 'approved' || isAdmin;
+  const isSecretary = profile?.role === 'secretary';
+  const isAdmin = profile?.role === 'administrator' || profile?.role === 'moderator';
+  const isApproved = isSecretary && profile?.status === 'approved';
 
-  const isSecretaryFor = (categoryId: string) => secretaryCategories.includes(categoryId) || (profile?.role === 'secretary' && profile.status === 'approved');
+  const isSecretaryFor = (categoryId: string) => {
+    if (!isApproved) return false;
+    return profile?.secretaryScope === 'category' &&
+           profile?.secretaryScopeValue === categoryId;
+  };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, isSecretary: isSecretary || (profile?.role === 'secretary' && profile.status === 'approved'), secretaryCategories, isSecretaryFor, isApproved, profile, signOut }}>
+    <AuthContext.Provider value={{
+      user,
+      session,
+      loading,
+      isSecretary,
+      isAdmin,
+      isApproved,
+      profile,
+      signOut,
+      refreshSession,
+      isSecretaryFor,
+    }}>
       {children}
     </AuthContext.Provider>
   );

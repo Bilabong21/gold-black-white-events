@@ -1,59 +1,297 @@
-type User {
+# ── Auth ─────────────────────────────────────────────────────────
+type AuthPayload {
+  token: String!
+  expiresIn: Int!
+  profile: Profile!
+}
+
+# ── Profile ──────────────────────────────────────────────────────
+type Profile {
   id: ID!
-  fullName: String!
+  userId: String!
+  firstName: String!
+  lastName: String!
   email: String!
+  phone: String
   role: String!
+  status: String!
+  avatarUrl: String
+  secretaryScope: String
+  secretaryScopeValue: String
+  isSuperAdmin: Boolean!
+  declineReason: String
+  createdAt: String!
 }
 
-type Query {
-  users: [User!]!
-}
-
-type Category {
+# ── Branch ───────────────────────────────────────────────────────
+type Branch {
   id: ID!
-  name: String
-  description: String
+  name: String!
+  city: String
+  province: String
+  address: String
+  nearestLandmark: String
   logoUrl: String
+  createdAt: String!
 }
 
+# ── ChurchGroup ──────────────────────────────────────────────────
+type ChurchGroup {
+  id: ID!
+  slug: String!
+  name: String!
+  fullName: String
+  description: String
+  provinces: String
+  contactEmail: String
+  branchId: String
+  createdAt: String!
+}
+
+# ── Event ────────────────────────────────────────────────────────
 type Event {
   id: ID!
   groupId: String
-  title: String
+  title: String!
   description: String
-  eventDate: String
+  eventDate: String!
   eventTime: String
   location: String
-  status: String
+  flyerUrl: String
+  contactPerson: String
+  contactEmail: String
+  contactPhone: String
+  createdBy: String
+  branchName: String
+  branchLogoUrl: String
+  status: String!
+  createdAt: String!
 }
 
-type SecretaryRequest {
+# ── CommitteeMember ──────────────────────────────────────────────
+type CommitteeMember {
   id: ID!
   groupId: String
-  name: String
+  name: String!
   email: String
   position: String
   branch: String
   pictureUrl: String
-  status: String
+  status: String!
+  createdAt: String!
 }
 
-type Query {
-  categories: [Category]
-  events(categoryId: String): [Event]
-  pendingSecretaryRequests: [SecretaryRequest]
-}
-
-input SecretaryRequestInput {
+# ── Complaint ────────────────────────────────────────────────────
+type Complaint {
+  id: ID!
+  fullName: String!
+  email: String!
+  phone: String
+  subject: String!
+  category: String
+  message: String
+  branchId: String
   groupId: String
-  name: String
+  status: String!
+  createdAt: String!
+}
+
+# ── CalendarEntry ────────────────────────────────────────────────
+type CalendarEntry {
+  id: ID!
+  title: String!
+  description: String
+  startDate: String!
+  endDate: String
+  eventTime: String
+  location: String
+  category: String
+  pdfUrl: String
+  pdfName: String
+  createdBy: String
+  createdAt: String!
+}
+
+# ── Queries ──────────────────────────────────────────────────────
+type Query {
+  # Profile / user
+  me: Profile
+  profiles(role: String, status: String): [Profile!]!
+  profile(id: ID!): Profile
+
+  # Branches
+  branches: [Branch!]!
+  branch(id: ID!): Branch
+
+  # Church groups
+  churchGroups: [ChurchGroup!]!
+  churchGroup(id: ID!): ChurchGroup
+  churchGroupBySlug(slug: String!): ChurchGroup
+
+  # Events
+  events(status: String, groupId: String): [Event!]!
+  event(id: ID!): Event
+  pendingEvents: [Event!]!
+
+  # Committee members
+  committeeMembers(groupId: String, status: String): [CommitteeMember!]!
+  committeeMember(id: ID!): CommitteeMember
+
+  # Complaints
+  complaints(status: String): [Complaint!]!
+  complaint(id: ID!): Complaint
+
+  # Church calendar
+  churchCalendar: [CalendarEntry!]!
+  calendarEntry(id: ID!): CalendarEntry
+}
+
+# ── Mutations ────────────────────────────────────────────────────
+type Mutation {
+  # Auth
+  register(input: RegisterInput!): AuthPayload!
+  login(email: String!, password: String!): AuthPayload!
+
+  # Profile management
+  updateProfile(input: UpdateProfileInput!): Profile!
+  approveProfile(id: ID!): Profile!
+  rejectProfile(id: ID!, reason: String): Profile!
+
+  # Branches
+  createBranch(input: BranchInput!): Branch!
+  updateBranch(id: ID!, input: BranchInput!): Branch!
+  deleteBranch(id: ID!): Boolean!
+
+  # Church groups
+  createChurchGroup(input: ChurchGroupInput!): ChurchGroup!
+  updateChurchGroup(id: ID!, input: ChurchGroupInput!): ChurchGroup!
+  deleteChurchGroup(id: ID!): Boolean!
+
+  # Events
+  createEvent(input: EventInput!): Event!
+  updateEvent(id: ID!, input: EventInput!): Event!
+  approveEvent(id: ID!): Event!
+  rejectEvent(id: ID!, reason: String): Event!
+  deleteEvent(id: ID!): Boolean!
+
+  # Committee members
+  addCommitteeMember(input: CommitteeMemberInput!): CommitteeMember!
+  updateCommitteeMember(id: ID!, input: CommitteeMemberInput!): CommitteeMember!
+  approveCommitteeMember(id: ID!): CommitteeMember!
+  rejectCommitteeMember(id: ID!): CommitteeMember!
+  deleteCommitteeMember(id: ID!): Boolean!
+
+  # Complaints
+  submitComplaint(input: ComplaintInput!): Complaint!
+  updateComplaintStatus(id: ID!, status: String!): Complaint!
+
+  # Church calendar
+  createCalendarEntry(input: CalendarEntryInput!): CalendarEntry!
+  updateCalendarEntry(id: ID!, input: CalendarEntryInput!): CalendarEntry!
+  deleteCalendarEntry(id: ID!): Boolean!
+
+  # Admin-created accounts with generated password
+  createAccount(input: CreateAccountInput!): CreateAccountPayload!
+}
+
+# ── Input types ──────────────────────────────────────────────────
+input RegisterInput {
+  firstName: String!
+  lastName: String!
+  email: String!
+  password: String!
+  phone: String
+  role: String
+  secretaryScope: String
+  secretaryScopeValue: String
+  avatarUrl: String
+}
+
+input UpdateProfileInput {
+  firstName: String
+  lastName: String
+  phone: String
+  avatarUrl: String
+}
+
+input BranchInput {
+  name: String!
+  city: String
+  province: String
+  address: String
+  nearestLandmark: String
+  logoUrl: String
+}
+
+input ChurchGroupInput {
+  slug: String!
+  name: String!
+  fullName: String
+  description: String
+  provinces: String
+  contactEmail: String
+  branchId: String
+}
+
+input EventInput {
+  groupId: String
+  title: String!
+  description: String
+  eventDate: String!
+  eventTime: String
+  location: String
+  flyerUrl: String
+  contactPerson: String
+  contactEmail: String
+  contactPhone: String
+  branchName: String
+  branchLogoUrl: String
+}
+
+input CommitteeMemberInput {
+  groupId: String
+  name: String!
   email: String
   position: String
   branch: String
   pictureUrl: String
 }
 
-type Mutation {
-  submitSecretaryRequest(input: SecretaryRequestInput): SecretaryRequest
-  approveSecretaryRequest(id: ID!): SecretaryRequest
+input ComplaintInput {
+  fullName: String!
+  email: String!
+  phone: String
+  subject: String!
+  category: String
+  message: String
+  branchId: String
+  groupId: String
+}
+
+# Church calendar entries (admin-managed, public on the site)
+input CalendarEntryInput {
+  title: String!
+  description: String
+  startDate: String!
+  endDate: String
+  eventTime: String
+  location: String
+  category: String
+  pdfUrl: String
+  pdfName: String
+}
+
+# Admin creates another admin/moderator; the system generates the password.
+input CreateAccountInput {
+  firstName: String!
+  lastName: String!
+  email: String!
+  phone: String
+  role: String!
+}
+
+type CreateAccountPayload {
+  profile: Profile!
+  generatedPassword: String!
+  emailed: Boolean!
 }

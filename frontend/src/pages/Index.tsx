@@ -1,41 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, MapPin, Clock, Users, Sparkles, ArrowRight, Compass, Award, BookOpen, Globe2, HeartHandshake } from "lucide-react";
+import { CalendarDays, MapPin, Clock, Users, Sparkles, ArrowRight, Compass } from "lucide-react";
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useEffect, useMemo, useState } from "react";
-import { getCategoryData, getUpcomingCategoryEvents, type CategoryEvent } from "@/data/category-data";
-import { CATEGORIES } from "@/data/categories";
-
-const MINISTRY_FEATURES = [
-  {
-    title: "Welcome Café Nights",
-    desc: "Casual meetups with coffee, conversation, and new-member connections.",
-    icon: BookOpen,
-    logo: '/assets/logos/wca.svg',
-  },
-  {
-    title: "Hope Recovery Support",
-    desc: "Safe support groups for healing, encouragement, and next-step care.",
-    icon: HeartHandshake,
-    logo: '/assets/logos/pec_fs_nc.svg',
-  },
-  {
-    title: "Family Adventure Days",
-    desc: "Fun outings and games that build family bonds and church community.",
-    icon: Globe2,
-    logo: '/assets/logos/children_ministry.svg',
-  },
-  {
-    title: "Skills & Service Workshops",
-    desc: "Practical training sessions that prepare volunteers and leaders for action.",
-    icon: Compass,
-    logo: '/assets/logos/pec_gp_nw.svg',
-  },
-];
-
-const getCategoryName = (categoryId: string) => CATEGORIES.find((cat) => cat.id === categoryId)?.name;
+import { api } from "@/lib/api";
 
 const formatCountdownValue = (value: number) => String(value).padStart(2, "0");
 
@@ -60,29 +30,51 @@ const getCountdown = (target: Date | null) => {
 };
 
 const Index = () => {
-  const [events, setEvents] = useState<CategoryEvent[]>([]);
+  const [events, setEvents] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [memberCount, setMemberCount] = useState(0);
   const [countdown, setCountdown] = useState(getCountdown(null));
 
   useEffect(() => {
-    setEvents(getUpcomingCategoryEvents(6));
+    // Fetch approved events from the backend
+    api.fetchEvents("approved")
+      .then((data) => {
+        // Filter to upcoming events only (date >= today)
+        const today = new Date().toISOString().split("T")[0];
+        const upcoming = (data || [])
+          .filter((e: any) => e.eventDate >= today)
+          .sort((a: any, b: any) => a.eventDate.localeCompare(b.eventDate))
+          .slice(0, 6);
+        setEvents(upcoming);
+      })
+      .catch(() => setEvents([]));
+
+    // Fetch categories for stats
+    api.fetchChurchGroups()
+      .then((data) => setCategories(data || []))
+      .catch(() => setCategories([]));
+
+    // Fetch all committee members for the leadership count
+    api.graphql('query { committeeMembers { id } }')
+      .then((data) => setMemberCount(data?.committeeMembers?.length || 0))
+      .catch(() => setMemberCount(0));
   }, []);
 
   const featuredEvent = useMemo(() => events[0] ?? null, [events]);
-  const categoryData = useMemo(() => getCategoryData(), []);
 
   const stats = useMemo(
     () => ({
       totalEvents: events.length,
-      totalCategories: CATEGORIES.length,
-      totalProvinces: new Set(CATEGORIES.flatMap((category) => category.provinces)).size,
-      totalLeaders: categoryData.members.length,
+      totalCategories: categories.length,
+      totalProvinces: new Set(categories.flatMap((c: any) => c.provinces ? c.provinces.split(',').map((p: string) => p.trim()) : [])).size,
+      totalLeaders: memberCount,
     }),
-    [events.length, categoryData.members.length]
+    [events.length, categories, memberCount]
   );
 
   useEffect(() => {
     const target = featuredEvent
-      ? new Date(`${featuredEvent.event_date}T${featuredEvent.event_time}:00`)
+      ? new Date(`${featuredEvent.eventDate}T${featuredEvent.eventTime || '00:00'}:00`)
       : null;
     const updateCountdown = () => setCountdown(getCountdown(target));
     updateCountdown();
@@ -110,7 +102,6 @@ const Index = () => {
             <h1 className="text-5xl md:text-6xl font-bold mb-6">Welcome to <span className="text-primary">BRCSA</span></h1>
             <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto text-secondary-foreground/80">
               Building Christ-centered communities of faith, hope, and love across South Africa.
-              
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/register">
@@ -133,7 +124,7 @@ const Index = () => {
                   <h2 className="text-3xl font-bold text-foreground mt-3">{featuredEvent ? featuredEvent.title : "No featured event yet"}</h2>
                 </div>
                 <div className="rounded-full bg-background/90 px-4 py-2 text-sm font-semibold text-primary border border-primary/10">
-                  {featuredEvent ? getCategoryName(featuredEvent.group_id) : "Coming soon"}
+                  {featuredEvent ? (featuredEvent.branchName || 'BRCSA Event') : "Coming soon"}
                 </div>
               </div>
               <div className="p-10">
@@ -143,11 +134,11 @@ const Index = () => {
                     <div className="grid grid-cols-2 gap-4 mb-6">
                       <div className="rounded-3xl bg-muted p-5 text-left">
                         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground/80">Date</p>
-                        <p className="mt-2 text-lg font-semibold text-foreground">{new Date(featuredEvent.event_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+                        <p className="mt-2 text-lg font-semibold text-foreground">{new Date(featuredEvent.eventDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
                       </div>
                       <div className="rounded-3xl bg-muted p-5 text-left">
                         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground/80">Time</p>
-                        <p className="mt-2 text-lg font-semibold text-foreground">{featuredEvent.event_time}</p>
+                        <p className="mt-2 text-lg font-semibold text-foreground">{featuredEvent.eventTime || 'TBA'}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-4 gap-3 mb-6 text-center">
@@ -163,6 +154,9 @@ const Index = () => {
                         </div>
                       ))}
                     </div>
+                    {featuredEvent.flyerUrl && (
+                      <img src={featuredEvent.flyerUrl} alt={`${featuredEvent.title} flyer`} className="w-full max-w-sm rounded-2xl shadow-md mb-6 mx-auto" />
+                    )}
                     <div className="flex flex-col sm:flex-row gap-4">
                       <Link to="/categories" className="inline-flex items-center justify-center gap-2 rounded-3xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition">
                         View all events <ArrowRight className="h-4 w-4" />
@@ -175,7 +169,7 @@ const Index = () => {
                 ) : (
                   <div className="rounded-3xl bg-muted p-8 text-center text-muted-foreground">
                     <p className="text-lg font-semibold text-foreground mb-3">No event is selected yet.</p>
-                    <p>When you post a new event, it will appear here with a live countdown and quick links.</p>
+                    <p>When a secretary posts and an admin approves an event, it will appear here with a live countdown and quick links.</p>
                   </div>
                 )}
               </div>
@@ -225,37 +219,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Ministry highlights */}
-      <section className="py-16 bg-background">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-4xl font-bold text-foreground mb-2">Ministry highlights</h2>
-              <p className="text-muted-foreground">Explore the heart of our community with focus areas that bring people together.</p>
-            </div>
-            <Link to="/about" className="inline-flex items-center gap-2 text-primary font-semibold hover:text-primary/80">
-              Learn more <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            {MINISTRY_FEATURES.map((feature) => (
-              <div key={feature.title} className="group rounded-[2rem] border border-primary/10 bg-secondary/5 p-8 shadow-lg transition-transform duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl hover:border-primary/20">
-                <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg transition-transform duration-300 group-hover:-translate-y-1">
-                  {/*{feature.logo ? (
-                    <img src={feature.logo} alt={`${feature.title} logo`} className="h-10 w-10 object-contain" />
-                  ) : (
-                    <feature.icon className="h-8 w-8" />
-                  )}*/}
-                </div>
-                <h3 className="text-2xl font-bold text-foreground mb-3">{feature.title}</h3>
-                <p className="text-muted-foreground leading-7">{feature.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Events */}
       <section className="py-16 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -267,13 +230,13 @@ const Index = () => {
           {events.length === 0 ? (
             <div className="text-center py-12">
               <CalendarDays className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">No upcoming events at the moment. Check back soon\!</p>
+              <p className="text-muted-foreground">No upcoming events at the moment. Check back soon!</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {events.map((event) => {
-                const categoryName = getCategoryName(event.group_id) || 'General';
-                const postedBy = event.contact_person;
+                const categoryName = event.branchName || 'General';
+                const postedBy = event.contactPerson;
                 return (
                   <Card key={event.id} className="hover:shadow-xl transition-all duration-300 border-l-4 border-l-primary bg-card">
                     <CardHeader>
@@ -289,18 +252,21 @@ const Index = () => {
                       <div className="space-y-2">
                         <div className="flex items-center text-card-foreground/80">
                           <CalendarDays className="h-4 w-4 mr-2 text-primary" />
-                          <span>{new Date(event.event_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                          <span>{new Date(event.eventDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
                         </div>
                         <div className="flex items-center text-card-foreground/80">
-                          <Clock className="h-4 w-4 mr-2 text-primary" /><span>{event.event_time}</span>
+                          <Clock className="h-4 w-4 mr-2 text-primary" /><span>{event.eventTime || 'TBA'}</span>
                         </div>
                         <div className="flex items-center text-card-foreground/80">
                           <MapPin className="h-4 w-4 mr-2 text-primary" /><span>{event.location}</span>
                         </div>
+                        {event.flyerUrl && (
+                          <img src={event.flyerUrl} alt={`${event.title} flyer`} className="w-full max-w-sm rounded-lg shadow-sm mt-3" />
+                        )}
                         <div className="flex items-center text-card-foreground/80 pt-2 border-t border-border mt-2">
                           <Users className="h-4 w-4 mr-2 text-primary" />
                           <span className="text-sm">
-                            Posted by <span className="font-semibold">{postedBy || 'Admin'}</span>
+                            Posted by <span className="font-semibold">{postedBy || 'Secretary'}</span>
                             {categoryName && <> from <span className="font-semibold">{categoryName}</span></>}
                           </span>
                         </div>

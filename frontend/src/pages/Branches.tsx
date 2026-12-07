@@ -12,8 +12,8 @@ type Branch = {
   city: string | null;
   province: string;
   address: string | null;
-  nearest_landmark: string | null;
-  logo_url?: string;
+  nearestLandmark: string | null;
+  logoUrl?: string;
 };
 
 const PROVINCE_NAMES: Record<string, string> = {
@@ -24,34 +24,36 @@ const PROVINCE_NAMES: Record<string, string> = {
 };
 
 const buildMapsUrl = (b: Branch) => {
-  const q = [b.address || b.nearest_landmark, b.city, PROVINCE_NAMES[b.province], "South Africa", `BRCSA ${b.name}`]
+  const q = [b.address || b.nearestLandmark, b.city, toProvinceName(b.province), "South Africa", `BRCSA ${b.name}`]
     .filter(Boolean)
     .join(", ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 };
 
+// Branch province can be stored as a code (GP/FS/...) by older seeds or as
+// the full name ("Free State") by the admin console — normalise to the name.
+const toProvinceName = (v: string) => PROVINCE_NAMES[v] || v;
+
 const Branches = () => {
   const { data: branches = [], isLoading } = useQuery<Branch[], Error>({
     queryKey: ["public-branches"],
     queryFn: async () => {
-      const response = (await api.from("branches").select("*").order("name")) as {
-        data: Branch[] | null;
-        error: { message?: string } | null;
-      };
-
-      if (response.error) {
-        throw new Error(response.error.message || "Unable to load branches.");
-      }
-
-      return response.data ?? [];
+      return await api.fetchBranches();
     },
   });
 
-  const grouped = (["GP", "NW", "FS", "NC"] as const).map((p) => ({
-    code: p,
-    name: PROVINCE_NAMES[p],
-    items: branches.filter((b) => b.province === p),
-  }));
+  // Show the four core provinces first, then any other province that has
+  // branches, so nothing added by an admin is ever left off the page.
+  const coreProvinces = ["Gauteng", "North West", "Free State", "Northern Cape"];
+  const otherProvinces = Array.from(
+    new Set(branches.map((b) => toProvinceName(b.province)).filter((p) => !coreProvinces.includes(p)))
+  ).sort();
+
+  const grouped = [...coreProvinces, ...otherProvinces].map((name) => ({
+    code: name,
+    name,
+    items: branches.filter((b) => toProvinceName(b.province) === name),
+  })).filter((g) => g.items.length > 0 || coreProvinces.includes(g.name));
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#121212]">
@@ -96,7 +98,7 @@ const Branches = () => {
                     <Card key={b.id} className="border border-[#121212]/10 bg-[#FFFFFF] shadow-sm hover:shadow-lg hover:border-[#D4AF37] transition-all flex flex-col">
                       <CardHeader className="pb-2">
                         <div className="flex items-start justify-between gap-2">
-                          {b.logo_url && <img src={b.logo_url} alt={`${b.name} logo`} className="h-10 w-10 rounded-full border border-[#D4AF37]/40 object-cover" />}
+                          {b.logoUrl && <img src={b.logoUrl} alt={`${b.name} logo`} className="h-10 w-10 rounded-full border border-[#D4AF37]/40 object-cover" />}
                           <CardTitle className="text-lg text-[#121212]">{b.name}</CardTitle>
                           <span className="inline-flex items-center rounded-full bg-[#D4AF37] px-2.5 py-1 text-xs font-semibold text-[#121212]">
                             {group.code}
@@ -112,11 +114,11 @@ const Branches = () => {
                           {b.address && (
                             <p className="text-[#121212]/80">{b.address}</p>
                           )}
-                          {!b.address && b.nearest_landmark && (
-                            <p className="text-[#121212]/80 italic">Near {b.nearest_landmark}</p>
+                          {!b.address && b.nearestLandmark && (
+                            <p className="text-[#121212]/80 italic">Near {b.nearestLandmark}</p>
                           )}
-                          {b.address && b.nearest_landmark && (
-                            <p className="text-xs text-[#121212]/70">Landmark: {b.nearest_landmark}</p>
+                          {b.address && b.nearestLandmark && (
+                            <p className="text-xs text-[#121212]/70">Landmark: {b.nearestLandmark}</p>
                           )}
                         </div>
                         <Button asChild size="sm" variant="outline" className="border-[#D4AF37] bg-[#121212] text-[#FFFFFF] hover:bg-[#D4AF37] hover:text-[#121212]">

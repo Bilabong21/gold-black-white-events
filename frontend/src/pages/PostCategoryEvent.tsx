@@ -10,8 +10,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { CATEGORIES } from "@/data/categories";
-import { addCategoryEvent } from "@/data/category-data";
+import { api } from "@/lib/api";
 
 const PostCategoryEvent = () => {
   const { categoryId } = useParams<{ categoryId: string }>();
@@ -20,6 +19,8 @@ const PostCategoryEvent = () => {
   const [selectedFlyer, setSelectedFlyer] = useState<File | null>(null);
   const [flyerPreview, setFlyerPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [category, setCategory] = useState<any>(null);
+  const [catLoading, setCatLoading] = useState(true);
   const [formData, setFormData] = useState({
     title: '',
     date: '',
@@ -31,12 +32,25 @@ const PostCategoryEvent = () => {
     contactPhone: '',
   });
 
-  const category = CATEGORIES.find((cat) => cat.id === categoryId);
+  // Fetch the category from the backend by slug
+  useEffect(() => {
+    if (!categoryId) return;
+    setCatLoading(true);
+    api.fetchChurchGroupBySlug(categoryId)
+      .then((group) => {
+        setCategory(group);
+        setCatLoading(false);
+      })
+      .catch(() => {
+        setCatLoading(false);
+      });
+  }, [categoryId]);
 
+  // Auth guard
   useEffect(() => {
     if (!loading && !user) navigate('/login');
     if (!loading && user && !isSecretary && !isAdmin) {
-      toast({ title: 'Access Denied', description: 'Only secretaries can post category events.', variant: 'destructive' });
+      toast({ title: 'Access Denied', description: 'Only secretaries can post category events.', variant: "destructive" });
       navigate('/categories');
     }
   }, [user, loading, isSecretary, isAdmin, navigate]);
@@ -61,33 +75,82 @@ const PostCategoryEvent = () => {
     if (!category || !user) return;
     setSubmitting(true);
 
-    const flyerUrl = flyerPreview || '';
+    try {
+      const flyerUrl = flyerPreview || '';
 
-    const { error } = await addCategoryEvent({
-      group_id: category.id,
-      title: formData.title,
-      event_date: formData.date,
-      event_time: formData.time,
-      location: formData.location,
-      description: formData.description,
-      contact_person: formData.contactPerson,
-      contact_email: formData.contactEmail,
-      contact_phone: formData.contactPhone,
-      flyer_url: flyerUrl,
-      status: 'approved',
-      created_by: user.id,
-    });
+      const result = await api.graphql(
+        `mutation($input: EventInput!) {
+          createEvent(input: $input) {
+            id
+            title
+            eventDate
+            status
+          }
+        }`,
+        {
+          input: {
+            groupId: category.id,
+            title: formData.title,
+            description: formData.description,
+            eventDate: formData.date,
+            eventTime: formData.time,
+            location: formData.location,
+            flyerUrl: flyerUrl,
+            contactPerson: formData.contactPerson,
+            contactEmail: formData.contactEmail,
+            contactPhone: formData.contactPhone,
+            branchName: category.name,
+            branchLogoUrl: '',
+          },
+        }
+      );
 
-    if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
-    } else {
-      toast({ title: 'Event Posted!', description: `${category.name} event has been posted.` });
-      navigate(`/categories/${category.id}`);
+      if (result?.createEvent) {
+        toast({
+          title: "Event Submitted!",
+          description: `${category.name} event has been submitted for admin approval. It will appear once approved.`,
+        });
+        navigate(`/categories/${category.slug}`);
+      } else {
+        throw new Error('Unexpected response from server');
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error?.message || 'Could not submit event. Please try again.',
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
-  if (loading || !user || !category) return null;
+  if (loading || catLoading || !user) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex items-center justify-center py-20">
+          <p className="text-muted-foreground">Loading…</p>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!category) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex items-center justify-center py-20">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-foreground mb-4">Category Not Found</h1>
+            <Link to="/categories"><Button>Back to Categories</Button></Link>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -96,11 +159,11 @@ const PostCategoryEvent = () => {
       <section className="bg-secondary text-secondary-foreground py-16 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-primary/20 rounded-full blur-3xl"></div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Link to={`/categories/${category.id}`} className="inline-flex items-center text-primary hover:text-primary/80 mb-4">
+          <Link to={`/categories/${category.slug}`} className="inline-flex items-center text-primary hover:text-primary/80 mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />Back to {category.name}
           </Link>
           <h1 className="text-4xl font-bold mb-2">Post New Event for {category.name}</h1>
-          <p className="text-xl text-secondary-foreground/70">Add a category-specific event and share it with category members.</p>
+          <p className="text-xl text-secondary-foreground/70">Submit an event for admin approval. It will appear publicly once approved.</p>
         </div>
       </section>
 
@@ -183,9 +246,9 @@ const PostCategoryEvent = () => {
 
                 <div className="flex flex-col gap-4 md:flex-row pt-6">
                   <Button type="submit" disabled={submitting} className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90">
-                    {submitting ? 'Posting...' : 'Post Event'}
+                    {submitting ? 'Submitting...' : 'Submit for Approval'}
                   </Button>
-                  <Link to={`/categories/${category.id}`} className="flex-1">
+                  <Link to={`/categories/${category.slug}`} className="flex-1">
                     <Button type="button" variant="outline" className="w-full py-3">Cancel</Button>
                   </Link>
                 </div>

@@ -35,21 +35,9 @@ const PostEvent = () => {
   const { data: group } = useQuery({
     queryKey: ['group', groupId],
     queryFn: async () => {
-      const { data, error } = await api.from('church_groups').select('*').eq('slug', groupId!).maybeSingle();
-      if (error) throw error;
-      return data;
+      return await api.fetchChurchGroupBySlug(groupId!);
     },
     enabled: !!user && !!groupId,
-  });
-
-  const { data: branch } = useQuery({
-    queryKey: ['event-branch', group?.branch_id],
-    queryFn: async () => {
-      const { data, error } = await api.from('branches').select('*').eq('id', group!.branch_id).maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!group?.branch_id,
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -72,40 +60,39 @@ const PostEvent = () => {
     if (!group || !user) return;
     setSubmitting(true);
 
-    let flyerUrl = '';
-    if (selectedFlyer) {
-      const fileExt = selectedFlyer.name.split('.').pop();
-      const filePath = `${group.id}/${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await api.storage.from('event-flyers').upload(filePath, selectedFlyer);
-      if (!uploadError) {
-        const { data: urlData } = api.storage.from('event-flyers').getPublicUrl(filePath);
-        flyerUrl = urlData.publicUrl;
+    try {
+      // Store flyer as base64 data URL in flyerUrl field
+      let flyerUrl = '';
+      if (selectedFlyer) {
+        flyerUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(selectedFlyer);
+        });
       }
-    }
 
-    const { error } = await api.from('events').insert({
-      group_id: group.id,
-      title: formData.title,
-      event_date: formData.date,
-      event_time: formData.time,
-      location: formData.location,
-      description: formData.description,
-      contact_person: formData.contactPerson,
-      contact_email: formData.contactEmail,
-      contact_phone: formData.contactPhone,
-      flyer_url: flyerUrl,
-      created_by: user.id,
-      branch_name: branch?.name || '',
-      branch_logo_url: branch?.logo_url || '',
-    });
+      await api.createEvent({
+        groupId: group.id,
+        title: formData.title,
+        eventDate: formData.date,
+        eventTime: formData.time,
+        location: formData.location,
+        description: formData.description,
+        contactPerson: formData.contactPerson,
+        contactEmail: formData.contactEmail,
+        contactPhone: formData.contactPhone,
+        flyerUrl,
+        createdBy: user.id,
+      });
 
-    if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Event Posted!", description: "Your event is now visible to all group members." });
+      toast({ title: 'Event Posted!', description: 'Your event is now visible to all group members.' });
       navigate(`/groups/${groupId}`);
+    } catch (err: any) {
+      toast({ title: 'Error', description: err?.message || 'Could not save event.', variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   if (loading || !user || !group) return null;

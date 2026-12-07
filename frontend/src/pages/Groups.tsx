@@ -22,9 +22,7 @@ const Groups = () => {
   const { data: groups = [] } = useQuery({
     queryKey: ['church-groups'],
     queryFn: async () => {
-      const { data, error } = await api.from('church_groups').select('*').order('name');
-      if (error) throw error;
-      return data;
+      return await api.fetchChurchGroups();
     },
     enabled: !!user,
   });
@@ -32,10 +30,9 @@ const Groups = () => {
   const { data: eventCounts = {} } = useQuery({
     queryKey: ['event-counts'],
     queryFn: async () => {
-      const { data, error } = await api.from('events').select('group_id');
-      if (error) throw error;
+      const events = await api.fetchEvents();
       const counts: Record<string, number> = {};
-      data.forEach(e => { counts[e.group_id] = (counts[e.group_id] || 0) + 1; });
+      events.forEach((e: any) => { counts[e.groupId] = (counts[e.groupId] || 0) + 1; });
       return counts;
     },
     enabled: !!user,
@@ -44,10 +41,9 @@ const Groups = () => {
   const { data: memberCounts = {} } = useQuery({
     queryKey: ['member-counts'],
     queryFn: async () => {
-      const { data, error } = await api.from('committee_members').select('group_id');
-      if (error) throw error;
+      const members = await api.fetchCommitteeMembersAll();
       const counts: Record<string, number> = {};
-      data.forEach(m => { counts[m.group_id!] = (counts[m.group_id!] || 0) + 1; });
+      members.forEach((m: any) => { counts[m.groupId] = (counts[m.groupId] || 0) + 1; });
       return counts;
     },
     enabled: !!user,

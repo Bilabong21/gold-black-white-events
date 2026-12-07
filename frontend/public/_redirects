@@ -1,0 +1,3 @@
+# SPA fallback: serve index.html for every path so deep links
+# like /spiritual-resources work when opened directly (e.g. on mobile).
+/*  /index.html  200

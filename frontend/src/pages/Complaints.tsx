@@ -36,6 +36,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { CATEGORIES } from "@/data/categories";
 
 const schema = z.object({
   full_name: z
@@ -105,37 +106,17 @@ const Complaints = () => {
     queryKey: ["public-branches-min"],
 
     queryFn: async () => {
-      const { data, error } = await (api as any)
-        .from("branches")
-        .select("id,name,province")
-        .order("name");
-
-      if (error) throw error;
-
-      return data as {
-        id: string;
-        name: string;
-        province: string;
-      }[];
+      const all = await api.fetchBranches();
+      return all.map((b: any) => ({ id: b.id, name: b.name, province: b.province }));
     },
   });
 
-  // Fetch categories
+  // Fetch categories (from local data file, not Supabase)
   const { data: categories = [] } = useQuery({
     queryKey: ["public-categories-min"],
 
     queryFn: async () => {
-      const { data, error } = await api
-        .from("categories")
-        .select("id,name")
-        .order("name");
-
-      if (error) throw error;
-
-      return data as {
-        id: string;
-        name: string;
-      }[];
+      return CATEGORIES;
     },
   });
 
@@ -174,35 +155,17 @@ const Complaints = () => {
 
     try {
       const payload = {
-        full_name: parsed.data.full_name,
+        fullName: parsed.data.full_name,
         email: parsed.data.email,
         phone: form.phone || null,
         subject: parsed.data.subject,
-
-        complaint_type: parsed.data.complaint_type,
-
-        category:
-          form.complaint_type === "category"
-            ? form.category
-            : null,
-
-        branch_id:
-          form.complaint_type === "branch"
-            ? form.branch_id
-            : null,
-
+        category: form.complaint_type === "category" ? form.category : null,
+        branchId: form.complaint_type === "branch" ? form.branch_id : null,
+        groupId: null,
         message: parsed.data.message,
-
-        user_id: user?.id || null,
       };
 
-      const { error } = await (api as any)
-        .from("complaints")
-        .insert(payload);
-
-      if (error) {
-        throw error;
-      }
+      await api.submitComplaint(payload);
 
       toast.success(
         "Complaint submitted successfully. BRCSA administrators will review it shortly."

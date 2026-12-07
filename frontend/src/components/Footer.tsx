@@ -87,6 +87,15 @@ const Footer = () => {
                 </Link>
               </li>
 
+              <li>
+                <Link
+                  to="/calendar"
+                  className="text-secondary-foreground/70 hover:text-primary transition-colors"
+                >
+                  Church Calendar
+                </Link>
+              </li>
+
             </ul>
           </div>
 

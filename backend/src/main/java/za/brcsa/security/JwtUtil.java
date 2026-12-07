@@ -11,22 +11,27 @@ import java.util.Date;
 
 @Component
 public class JwtUtil {
-    @Value("${jwt.secret:change-me-please-change-this-to-a-strong-secret}")
+
+    @Value("${jwt.secret}")
     private String secret;
 
-    @Value("${jwt.expiration-ms:86400000}")
+    @Value("${jwt.expiration-ms}")
     private long expirationMs;
 
     private Key key;
 
     @PostConstruct
     public void init() {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes());
+        byte[] keyBytes = secret.getBytes();
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT secret must be at least 32 characters");
+        }
+        this.key = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateToken(String subject, String roles) {
+    public String generateToken(String email, String roles) {
         return Jwts.builder()
-                .setSubject(subject)
+                .setSubject(email)
                 .claim("roles", roles)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
@@ -34,7 +39,24 @@ public class JwtUtil {
                 .compact();
     }
 
-    public Jws<Claims> parse(String token) {
+    public String getEmail(String token) {
+        return parse(token).getBody().getSubject();
+    }
+
+    public String getRoles(String token) {
+        return (String) parse(token).getBody().get("roles");
+    }
+
+    public boolean isValid(String token) {
+        try {
+            parse(token);
+            return true;
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private Jws<Claims> parse(String token) {
         return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
     }
 }

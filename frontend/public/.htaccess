@@ -1,0 +1,12 @@
+# SPA fallback for Apache hosts (e.g. cPanel shared hosting).
+# Without this, opening /spiritual-resources directly on a phone
+# returns 404, while desktop navigation works because it is client-side.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-l
+  RewriteRule . /index.html [L]
+</IfModule>

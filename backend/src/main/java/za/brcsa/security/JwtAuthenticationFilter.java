@@ -1,6 +1,5 @@
 package za.brcsa.security;
 
-import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,24 +25,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String authHeader = request.getHeader("Authorization");
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            try {
-                var claimsJws = jwtUtil.parse(token);
-                Claims claims = claimsJws.getBody();
-                String subject = claims.getSubject();
-                String roles = claims.get("roles", String.class);
-                List<SimpleGrantedAuthority> authorities = Arrays.stream((roles == null ? "" : roles).split(","))
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain)
+            throws ServletException, IOException {
+
+        String header = request.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ")) {
+            String token = header.substring(7);
+            if (jwtUtil.isValid(token)) {
+                String email = jwtUtil.getEmail(token);
+                String rolesStr = jwtUtil.getRoles(token);
+                List<SimpleGrantedAuthority> authorities = Arrays
+                        .stream(rolesStr.split(","))
+                        .map(String::trim)
                         .filter(r -> !r.isBlank())
-                        .map(r -> new SimpleGrantedAuthority(r.startsWith("ROLE_") ? r : "ROLE_" + r))
+                        .map(SimpleGrantedAuthority::new)
                         .collect(Collectors.toList());
 
-                var auth = new UsernamePasswordAuthenticationToken(subject, null, authorities);
+                var auth = new UsernamePasswordAuthenticationToken(email, null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(auth);
-            } catch (Exception e) {
-                // invalid token - ignore and proceed unauthenticated
             }
         }
         filterChain.doFilter(request, response);

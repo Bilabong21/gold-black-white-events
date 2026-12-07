@@ -7,37 +7,64 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, HeartHandshake, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { api } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { refreshSession } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.toLowerCase().includes('secretary')) {
-      toast({ title: "Secretary Email Required", description: "Only church secretary emails containing “secretary” may sign in.", variant: "destructive" });
-      return;
-    }
     setLoading(true);
 
-    const { data, error } = await api.auth.signInWithPassword({ email, password });
+    try {
+      const { data } = await api.auth.signInWithPassword({ email, password });
 
-    if (error) {
-      toast({ title: "Login Failed", description: error.message, variant: "destructive" });
-    } else {
-      const { data: profile } = await api.from('profiles').select('*').eq('user_id', data.user.id).maybeSingle();
-      if (!profile || profile.role !== 'secretary' || profile.status !== 'approved') {
+      // The returned user object already includes profile fields from GraphQL
+      const profile = data.user;
+
+      if (profile.role !== 'secretary') {
         await api.auth.signOut();
-        toast({ title: "Access Pending", description: "Your secretary account must be approved by an administrator before you can sign in.", variant: "destructive" });
+        toast({ title: "Not a secretary account", description: "This login is for secretary accounts only.", variant: "destructive" });
         setLoading(false);
         return;
       }
+
+      if (profile.status === 'pending') {
+        await api.auth.signOut();
+        toast({
+          title: "Account Pending",
+          description: "Your secretary account is awaiting administrator approval. You will be notified when approved.",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (profile.status === 'rejected') {
+        await api.auth.signOut();
+        toast({
+          title: "Access Denied",
+          description: "Your secretary account request was declined. Please contact an administrator.",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
       toast({ title: "Welcome back!", description: "You have successfully logged in." });
+      // Immediately refresh the AuthContext so the new session is reflected
+      // everywhere (Header, protected pages) without needing a page reload.
+      await refreshSession();
       navigate('/categories');
+    } catch (error: any) {
+      toast({ title: "Login Failed", description: error?.message || 'Could not sign in. Please check your credentials.', variant: "destructive" });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -84,13 +111,31 @@ const Login = () => {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <Label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#121212]">Church Secretary Email</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name.secretary@church.org" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  placeholder="name.secretary@church.org"
+                />
               </div>
               <div>
                 <Label htmlFor="password" className="mb-2 block text-sm font-semibold text-[#121212]">Password</Label>
-                <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Enter your password" />
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  placeholder="Enter your password"
+                />
               </div>
-              <Button type="submit" disabled={loading} className="w-full rounded-2xl border border-[#D4AF37] bg-[#121212] py-3 font-semibold text-[#FFFFFF] transition-all hover:bg-[#D4AF37] hover:text-[#121212]">
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-2xl border border-[#D4AF37] bg-[#121212] py-3 font-semibold text-[#FFFFFF] transition-all hover:bg-[#D4AF37] hover:text-[#121212]"
+              >
                 {loading ? 'Signing in...' : 'Sign In'}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>

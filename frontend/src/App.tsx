@@ -14,9 +14,22 @@ import CategoryDetail from "./pages/CategoryDetail";
 import PostCategoryEvent from "./pages/PostCategoryEvent";
 import Branches from "./pages/Branches";
 import Complaints from "./pages/Complaints";
+import ChurchCalendar from "./pages/ChurchCalendar";
+import SpiritualResources from "./pages/SpiritualResources";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+// Frontend live updates: poll active queries so anything an admin adds
+// (events, branches, groups, committee members) shows up automatically
+// without a manual page refresh.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchInterval: 10_000, // re-fetch every 10 seconds while a page is open
+      staleTime: 5_000,
+      refetchOnWindowFocus: true,
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -35,7 +48,9 @@ const App = () => (
             <Route path="/categories/:categoryId" element={<CategoryDetail />} />
             <Route path="/categories/:categoryId/post" element={<PostCategoryEvent />} />
             <Route path="/branches" element={<Branches />} />
+            <Route path="/calendar" element={<ChurchCalendar />} />
             <Route path="/complaints" element={<Complaints />} />
+            <Route path="/spiritual-resources" element={<SpiritualResources />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

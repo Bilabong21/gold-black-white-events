@@ -1,0 +1,12 @@
+# Local development overrides
+# Run with: SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/brcsa
+    username: brcsa
+    password: brcsa
+  flyway:
+    enabled: true
+
+jwt:
+  secret: brcsa-local-dev-secret-minimum-32-chars-long

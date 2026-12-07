@@ -13,3 +13,4 @@ build/
 
 # Local backups
 *.tar.gz
+.neon

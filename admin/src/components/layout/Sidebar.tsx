@@ -1,18 +1,23 @@
 import {
   Building2,
+  CalendarDays,
   ChevronLeft,
   ClipboardCheck,
   FolderKanban,
   LayoutDashboard,
+  LogOut,
   Settings,
   UserRound,
   UsersRound,
   UserCog,
   ListChecks,
   MessageSquareWarning,
+  Users,
 } from "lucide-react";
-
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { signOutAdmin, currentAdmin } from "../../lib/admin-auth";
+import { graphql } from "../../lib/api";
 
 
 const links = [
@@ -26,12 +31,17 @@ const links = [
     to: "/requests",
     label: "Event Requests",
     icon: ClipboardCheck,
-    badge: "4",
+    
   },
   {
     to: "/secretaries",
     label: "Secretary Requests",
     icon: UsersRound,
+  },
+  {
+    to: "/committee-members",
+    label: "Committee Members",
+    icon: Users,
   },
   {
     to: "/administrators",
@@ -47,6 +57,11 @@ const links = [
     to: "/complaints",
     label: "Complaints",
     icon: MessageSquareWarning,
+  },
+  {
+    to: "/calendar",
+    label: "Church Calendar",
+    icon: CalendarDays,
   },
   {
     to: "/categories",
@@ -69,6 +84,35 @@ export default function Sidebar({
   open,
   onClose,
 }: SidebarProps) {
+  const navigate = useNavigate();
+  const [adminName, setAdminName] = useState('Administrator');
+  const [adminRole, setAdminRole] = useState('System Administrator');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    currentAdmin().then(async (user) => {
+      if (!user) return;
+      try {
+        const data = await graphql(
+          `query { me { firstName lastName avatarUrl role isSuperAdmin email } }`
+        );
+        const profile = data?.me;
+        if (profile) {
+          const name = `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
+          setAdminName(name || profile.email || 'Administrator');
+          setAdminRole(profile.isSuperAdmin ? 'Super Administrator' : 'Administrator');
+          setAvatarUrl(profile.avatarUrl || null);
+        }
+      } catch {
+        // silently fail — name stays as default
+      }
+    });
+  }, []);
+
+  const handleSignOut = async () => {
+    await signOutAdmin();
+    navigate('/login');
+  };
   return (
     <aside
       className={`admin-sidebar ${
@@ -184,20 +228,28 @@ export default function Sidebar({
       <div className="sidebar-user">
 
         <div className="avatar">
-          AM
+          {avatarUrl
+            ? <img src={avatarUrl} alt="Profile" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+            : adminName.slice(0, 2).toUpperCase()
+          }
         </div>
 
         <div>
-          <strong>
-            Admin Mokoena
-          </strong>
-
-          <span>
-            System Administrator
-          </span>
+          <strong>{adminName}</strong>
+          <span>{adminRole}</span>
         </div>
 
       </div>
+
+      <button
+        type="button"
+        onClick={handleSignOut}
+        className="side-link sign-out-link"
+        style={{ margin: '0 12px 16px', borderRadius: 8, color: '#e57373', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'none', border: '1px solid rgba(229,115,115,0.25)', cursor: 'pointer', fontSize: 14 }}
+      >
+        <LogOut size={17} />
+        <span>Sign out</span>
+      </button>
 
     </aside>
   );

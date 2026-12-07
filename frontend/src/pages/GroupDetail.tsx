@@ -24,19 +24,15 @@ const GroupDetail = () => {
   const { data: group } = useQuery({
     queryKey: ['group', groupId],
     queryFn: async () => {
-      const { data, error } = await api.from('church_groups').select('*').eq('slug', groupId!).maybeSingle();
-      if (error) throw error;
-      return data;
+      return await api.fetchChurchGroupBySlug(groupId!);
     },
     enabled: !!user && !!groupId,
   });
 
   const { data: events = [] } = useQuery({
-    queryKey: ['group-events', group?.id],
+    queryKey: ['group-events', groupId],
     queryFn: async () => {
-      const { data, error } = await api.from('events').select('*').eq('group_id', group!.id).order('event_date', { ascending: true });
-      if (error) throw error;
-      return data;
+      return await api.fetchEventsByGroup(group!.id);
     },
     enabled: !!group?.id,
   });
@@ -44,9 +40,7 @@ const GroupDetail = () => {
   const { data: members = [] } = useQuery({
     queryKey: ['group-members', group?.id],
     queryFn: async () => {
-      const { data, error } = await api.from('committee_members').select('*').eq('group_id', group!.id).order('position');
-      if (error) throw error;
-      return data;
+      return await api.fetchCommitteeMembers(group!.id);
     },
     enabled: !!group?.id,
   });
@@ -76,7 +70,7 @@ const GroupDetail = () => {
             <ArrowLeft className="h-4 w-4 mr-2" />Back to Groups
           </Link>
           <h1 className="text-4xl font-bold mb-2">{group.name}</h1>
-          <p className="text-xl text-secondary-foreground/70 mb-4">{group.full_name}</p>
+          <p className="text-xl text-secondary-foreground/70 mb-4">{group.fullName}</p>
           <div className="flex flex-wrap gap-4">
             <Badge className="bg-primary text-primary-foreground">
               <Users className="h-4 w-4 mr-1" />{members.length} Members
@@ -110,8 +104,8 @@ const GroupDetail = () => {
                 <CardHeader><CardTitle className="text-xl font-bold">About This Group</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                   <p className="text-muted-foreground">{group.description}</p>
-                  {group.contact_email && (
-                    <div><h4 className="font-semibold text-foreground">Contact</h4><p className="text-muted-foreground">{group.contact_email}</p></div>
+                  {group.contactEmail && (
+                    <div><h4 className="font-semibold text-foreground">Contact</h4><p className="text-muted-foreground">{group.contactEmail}</p></div>
                   )}
                   <div>
                     <h4 className="font-semibold text-foreground">Regions Served</h4>
@@ -127,19 +121,19 @@ const GroupDetail = () => {
             <div className="lg:col-span-2">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-2xl font-bold text-foreground">Upcoming Events</h2>
-                <Badge variant="secondary">{events.length} Events</Badge>
+                <Badge variant="secondary">{(events || []).length} Events</Badge>
               </div>
-              {events.length > 0 ? (
+              {((events || []).length) > 0 ? (
                 <div className="space-y-6">
-                  {events.map((event) => (
+                  {events.map((event: any) => (
                     <Card key={event.id} className="hover:shadow-lg transition-shadow border-l-4 border-l-primary">
                       <CardHeader>
                         <div className="flex justify-between items-start">
                           <div className="flex items-center gap-3">
-                            {event.branch_logo_url && <img src={event.branch_logo_url} alt={`${event.branch_name || group.name} logo`} className="h-11 w-11 rounded-full border border-primary/30 object-cover" />}
+                            {event.branchLogoUrl && <img src={event.branchLogoUrl} alt={`${event.branchName || group.name} logo`} className="h-11 w-11 rounded-full border border-primary/30 object-cover" />}
                             <div>
                               <CardTitle className="text-xl font-semibold">{event.title}</CardTitle>
-                              {event.branch_name && <p className="mt-1 text-sm text-muted-foreground">{event.branch_name}</p>}
+                              {event.branchName && <p className="mt-1 text-sm text-muted-foreground">{event.branchName}</p>}
                             </div>
                           </div>
                           <Badge className="bg-accent text-accent-foreground">{event.status}</Badge>
@@ -150,13 +144,13 @@ const GroupDetail = () => {
                         <div className="space-y-3">
                           <div className="flex items-center text-muted-foreground">
                             <Calendar className="h-4 w-4 mr-2 text-primary" />
-                            {new Date(event.event_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                            {new Date(event.eventDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                           </div>
-                          <div className="flex items-center text-muted-foreground"><Clock className="h-4 w-4 mr-2 text-primary" />{event.event_time}</div>
+                          <div className="flex items-center text-muted-foreground"><Clock className="h-4 w-4 mr-2 text-primary" />{event.eventTime}</div>
                           <div className="flex items-center text-muted-foreground"><MapPin className="h-4 w-4 mr-2 text-primary" />{event.location}</div>
                         </div>
-                        {event.flyer_url && (
-                          <img src={event.flyer_url} alt={`${event.title} flyer`} className="w-full max-w-sm mt-4 rounded-lg shadow-sm" />
+                        {event.flyerUrl && (
+                          <img src={event.flyerUrl} alt={`${event.title} flyer`} className="w-full max-w-sm mt-4 rounded-lg shadow-sm" />
                         )}
                       </CardContent>
                     </Card>
@@ -201,7 +195,7 @@ const GroupDetail = () => {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-10 w-10 border-2 border-primary">
-                            <AvatarImage src={member.picture_url || ''} />
+                            <AvatarImage src={member.pictureUrl || ''} />
                             <AvatarFallback className="bg-primary/10 text-primary">{member.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2)}</AvatarFallback>
                           </Avatar>
                           <span className="font-medium">{member.name}</span>

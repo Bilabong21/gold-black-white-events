@@ -1,27 +1,32 @@
 package za.brcsa.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "committee_members")
 public class CommitteeMember {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    private String groupId;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+    @Column(name = "group_id")
+    private UUID groupId;
+    @Column(nullable = false)
     private String name;
     private String email;
     private String position;
     private String branch;
     private String pictureUrl;
-    private String status; // pending/approved/rejected
+    @Column(nullable = false)
+    private String status = "pending";
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt = Instant.now();
 
-    // getters / setters omitted for brevity
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public String getGroupId() { return groupId; }
-    public void setGroupId(String groupId) { this.groupId = groupId; }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+    public UUID getGroupId() { return groupId; }
+    public void setGroupId(UUID groupId) { this.groupId = groupId; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getEmail() { return email; }
@@ -34,4 +39,6 @@ public class CommitteeMember {
     public void setPictureUrl(String pictureUrl) { this.pictureUrl = pictureUrl; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }
